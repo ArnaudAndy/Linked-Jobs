@@ -13,7 +13,6 @@ import { ArrowLeft, Upload, CheckCircle, Briefcase } from "lucide-react";
 
 const formSchema = z.object({
   full_name: z.string().min(2, "Le nom complet est requis").max(100),
-  id_card_number: z.string().min(5, "Le numéro de CNI est requis").max(50),
   phone_number: z.string().min(8, "Le numéro de téléphone est requis").max(20),
   city: z.string().min(2, "La ville est requise").max(100),
   neighborhood: z.string().min(2, "Le quartier est requis").max(100),
@@ -30,6 +29,8 @@ interface RegistrationFormProps {
 export const RegistrationForm = ({ onBack }: RegistrationFormProps) => {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [idCardFile, setIdCardFile] = useState<File | null>(null);
+  const [idCardFileName, setIdCardFileName] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
 
@@ -49,6 +50,14 @@ export const RegistrationForm = ({ onBack }: RegistrationFormProps) => {
     }
   };
 
+  const handleIdCardChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setIdCardFile(file);
+      setIdCardFileName(file.name);
+    }
+  };
+
   const onSubmit = async (data: FormData) => {
     if (!imageFile) {
       toast({
@@ -59,35 +68,58 @@ export const RegistrationForm = ({ onBack }: RegistrationFormProps) => {
       return;
     }
 
+    if (!idCardFile) {
+      toast({
+        title: "Document CNI requis",
+        description: "Veuillez ajouter votre document CNI (PDF ou image).",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
-      // Upload image
-      const fileExt = imageFile.name.split('.').pop();
-      const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+      // Upload profile image
+      const imageExt = imageFile.name.split('.').pop();
+      const imageFileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${imageExt}`;
       
-      const { error: uploadError } = await supabase.storage
+      const { error: imageUploadError } = await supabase.storage
         .from('profiles')
-        .upload(fileName, imageFile);
+        .upload(imageFileName, imageFile);
 
-      if (uploadError) throw uploadError;
+      if (imageUploadError) throw imageUploadError;
 
-      const { data: urlData } = supabase.storage
+      const { data: imageUrlData } = supabase.storage
         .from('profiles')
-        .getPublicUrl(fileName);
+        .getPublicUrl(imageFileName);
+
+      // Upload ID card document
+      const idCardExt = idCardFile.name.split('.').pop();
+      const idCardFileName = `id-cards/${Date.now()}-${Math.random().toString(36).substring(7)}.${idCardExt}`;
+      
+      const { error: idCardUploadError } = await supabase.storage
+        .from('profiles')
+        .upload(idCardFileName, idCardFile);
+
+      if (idCardUploadError) throw idCardUploadError;
+
+      const { data: idCardUrlData } = supabase.storage
+        .from('profiles')
+        .getPublicUrl(idCardFileName);
 
       // Insert registration
       const { error: insertError } = await supabase
         .from('registrations')
         .insert([{
           full_name: data.full_name,
-          id_card_number: data.id_card_number,
+          id_card_number: idCardUrlData.publicUrl,
           phone_number: data.phone_number,
           city: data.city,
           neighborhood: data.neighborhood,
           job_type: data.job_type,
           work_mode: data.work_mode,
-          picture_url: urlData.publicUrl,
+          picture_url: imageUrlData.publicUrl,
         }]);
 
       if (insertError) throw insertError;
@@ -187,17 +219,30 @@ export const RegistrationForm = ({ onBack }: RegistrationFormProps) => {
                 )}
               </div>
 
-              {/* ID Card Number */}
+              {/* ID Card Document Upload */}
               <div className="space-y-2">
-                <Label htmlFor="id_card_number">Numéro de CNI *</Label>
-                <Input
-                  id="id_card_number"
-                  placeholder="Votre numéro de carte d'identité"
-                  {...register("id_card_number")}
-                />
-                {errors.id_card_number && (
-                  <p className="text-sm text-destructive">{errors.id_card_number.message}</p>
-                )}
+                <Label>Document CNI (PDF ou Image) *</Label>
+                <div className="flex items-center gap-4">
+                  <div className="w-24 h-24 rounded-xl border-2 border-dashed border-border overflow-hidden bg-muted flex items-center justify-center">
+                    {idCardFileName ? (
+                      <div className="text-center p-2">
+                        <Upload className="w-6 h-6 text-primary mx-auto mb-1" />
+                        <p className="text-xs text-muted-foreground truncate max-w-[80px]">{idCardFileName}</p>
+                      </div>
+                    ) : (
+                      <Upload className="w-8 h-8 text-muted-foreground" />
+                    )}
+                  </div>
+                  <div className="flex-1">
+                    <Input
+                      type="file"
+                      accept="image/*,.pdf"
+                      onChange={handleIdCardChange}
+                      className="cursor-pointer"
+                    />
+                    <p className="text-xs text-muted-foreground mt-1">PDF, JPG, PNG jusqu'à 10MB</p>
+                  </div>
+                </div>
               </div>
 
               {/* Phone Number */}
