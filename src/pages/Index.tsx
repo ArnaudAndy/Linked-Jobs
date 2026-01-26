@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { RegistrationForm } from "@/components/RegistrationForm";
-import { Briefcase, Users, Shield, ArrowRight } from "lucide-react";
+import { Briefcase, Users, Shield, ArrowRight, Phone, Mail, MapPin } from "lucide-react";
 
 const Index = () => {
   const [showForm, setShowForm] = useState(false);
@@ -76,9 +76,55 @@ const Index = () => {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-border/50 py-8">
-        <div className="container mx-auto px-4 text-center text-muted-foreground text-sm">
-          © 2026 Linked Jobs. Tous droits réservés.
+      <footer className="border-t border-border/50 py-12 bg-card/50">
+        <div className="container mx-auto px-4">
+          <div className="grid md:grid-cols-3 gap-8 mb-8">
+            {/* Brand */}
+            <div className="space-y-4">
+              <div className="flex items-center gap-2">
+                <div className="w-10 h-10 rounded-xl bg-gradient-hero flex items-center justify-center">
+                  <Briefcase className="w-5 h-5 text-primary-foreground" />
+                </div>
+                <span className="text-xl font-bold text-foreground">Linked Jobs</span>
+              </div>
+              <p className="text-muted-foreground text-sm">
+                Plateforme de confiance pour connecter les familles avec des professionnels qualifiés.
+              </p>
+            </div>
+
+            {/* Contact */}
+            <div className="space-y-4">
+              <h3 className="font-semibold text-foreground">Contactez-nous</h3>
+              <div className="space-y-3">
+                <div className="flex items-center gap-3 text-muted-foreground text-sm">
+                  <Phone className="w-4 h-4 text-primary" />
+                  <span>+237 6XX XXX XXX</span>
+                </div>
+                <div className="flex items-center gap-3 text-muted-foreground text-sm">
+                  <Mail className="w-4 h-4 text-primary" />
+                  <span>contact@linkedjobs.cm</span>
+                </div>
+                <div className="flex items-center gap-3 text-muted-foreground text-sm">
+                  <MapPin className="w-4 h-4 text-primary" />
+                  <span>Douala, Cameroun</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Hours */}
+            <div className="space-y-4">
+              <h3 className="font-semibold text-foreground">Horaires</h3>
+              <div className="space-y-2 text-muted-foreground text-sm">
+                <p>Lundi - Vendredi: 8h - 18h</p>
+                <p>Samedi: 9h - 14h</p>
+                <p>Dimanche: Fermé</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="border-t border-border/50 pt-6 text-center text-muted-foreground text-sm">
+            © 2026 Linked Jobs. Tous droits réservés.
+          </div>
         </div>
       </footer>
     </div>
