@@ -6,8 +6,11 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/hooks/use-toast";
-import { Search, Eye, Download, LogOut, Briefcase, ArrowLeft, Users } from "lucide-react";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Search, Eye, Download, LogOut, Briefcase, ArrowLeft, Users, Trash2, Pencil, FileText, Image } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Session, User } from "@supabase/supabase-js";
 import { jsPDF } from "jspdf";
 
@@ -32,6 +35,10 @@ const Admin = () => {
   const [registrations, setRegistrations] = useState<Registration[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedRegistration, setSelectedRegistration] = useState<Registration | null>(null);
+  const [editingRegistration, setEditingRegistration] = useState<Registration | null>(null);
+  const [deletingRegistration, setDeletingRegistration] = useState<Registration | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [isUpdating, setIsUpdating] = useState(false);
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
@@ -79,6 +86,73 @@ const Admin = () => {
     navigate('/admin');
   };
 
+  const handleDelete = async () => {
+    if (!deletingRegistration) return;
+    
+    setIsDeleting(true);
+    try {
+      const { error } = await supabase
+        .from('registrations')
+        .delete()
+        .eq('id', deletingRegistration.id);
+
+      if (error) throw error;
+
+      setRegistrations(prev => prev.filter(r => r.id !== deletingRegistration.id));
+      toast({
+        title: "Supprimé",
+        description: "L'inscription a été supprimée avec succès.",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Erreur",
+        description: error.message || "Impossible de supprimer l'inscription.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsDeleting(false);
+      setDeletingRegistration(null);
+    }
+  };
+
+  const handleUpdate = async () => {
+    if (!editingRegistration) return;
+    
+    setIsUpdating(true);
+    try {
+      const { error } = await supabase
+        .from('registrations')
+        .update({
+          full_name: editingRegistration.full_name,
+          phone_number: editingRegistration.phone_number,
+          city: editingRegistration.city,
+          neighborhood: editingRegistration.neighborhood,
+          job_type: editingRegistration.job_type,
+          work_mode: editingRegistration.work_mode,
+        })
+        .eq('id', editingRegistration.id);
+
+      if (error) throw error;
+
+      setRegistrations(prev => 
+        prev.map(r => r.id === editingRegistration.id ? editingRegistration : r)
+      );
+      toast({
+        title: "Modifié",
+        description: "L'inscription a été modifiée avec succès.",
+      });
+      setEditingRegistration(null);
+    } catch (error: any) {
+      toast({
+        title: "Erreur",
+        description: error.message || "Impossible de modifier l'inscription.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
   const downloadPDF = (registration: Registration) => {
     const doc = new jsPDF();
     
@@ -92,15 +166,18 @@ const Admin = () => {
     
     doc.setFontSize(12);
     doc.text(`Nom complet: ${registration.full_name}`, 20, 55);
-    doc.text(`Numéro CNI: ${registration.id_card_number}`, 20, 65);
-    doc.text(`Téléphone: ${registration.phone_number}`, 20, 75);
-    doc.text(`Ville: ${registration.city}`, 20, 85);
-    doc.text(`Quartier: ${registration.neighborhood}`, 20, 95);
-    doc.text(`Type de service: ${registration.job_type === 'babysitter' ? 'Babysitter' : 'Aide Ménagère'}`, 20, 105);
-    doc.text(`Mode de travail: ${registration.work_mode === 'staying' ? 'À demeure' : 'Venant'}`, 20, 115);
-    doc.text(`Date d'inscription: ${new Date(registration.created_at).toLocaleDateString('fr-FR')}`, 20, 125);
+    doc.text(`Téléphone: ${registration.phone_number}`, 20, 65);
+    doc.text(`Ville: ${registration.city}`, 20, 75);
+    doc.text(`Quartier: ${registration.neighborhood}`, 20, 85);
+    doc.text(`Type de service: ${registration.job_type === 'babysitter' ? 'Babysitter' : 'Aide Ménagère'}`, 20, 95);
+    doc.text(`Mode de travail: ${registration.work_mode === 'staying' ? 'À demeure' : 'Venant'}`, 20, 105);
+    doc.text(`Date d'inscription: ${new Date(registration.created_at).toLocaleDateString('fr-FR')}`, 20, 115);
     
     doc.save(`${registration.full_name.replace(/\s+/g, '_')}_linked_jobs.pdf`);
+  };
+
+  const isImageUrl = (url: string) => {
+    return /\.(jpg|jpeg|png|gif|webp)$/i.test(url);
   };
 
   const filteredRegistrations = registrations.filter(r =>
@@ -225,34 +302,52 @@ const Admin = () => {
                     <img
                       src={registration.picture_url}
                       alt={registration.full_name}
-                      className="w-14 h-14 rounded-xl object-cover"
+                      className="w-14 h-14 rounded-xl object-cover flex-shrink-0"
                     />
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold text-foreground truncate">{registration.full_name}</p>
-                      <p className="text-sm text-muted-foreground">{registration.city} - {registration.neighborhood}</p>
-                      <div className="flex gap-2 mt-1">
-                        <Badge variant="secondary">
+                      <p className="text-sm text-muted-foreground truncate">{registration.city} - {registration.neighborhood}</p>
+                      <div className="flex gap-2 mt-1 flex-wrap">
+                        <Badge variant="secondary" className="text-xs">
                           {registration.job_type === 'babysitter' ? 'Babysitter' : 'Aide Ménagère'}
                         </Badge>
-                        <Badge variant="outline">
+                        <Badge variant="outline" className="text-xs">
                           {registration.work_mode === 'staying' ? 'À demeure' : 'Venant'}
                         </Badge>
                       </div>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex gap-2 flex-shrink-0">
                       <Button
                         variant="outline"
                         size="sm"
                         onClick={() => setSelectedRegistration(registration)}
+                        title="Voir les détails"
                       >
                         <Eye className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setEditingRegistration({...registration})}
+                        title="Modifier"
+                      >
+                        <Pencil className="w-4 h-4" />
                       </Button>
                       <Button
                         variant="default"
                         size="sm"
                         onClick={() => downloadPDF(registration)}
+                        title="Télécharger PDF"
                       >
                         <Download className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => setDeletingRegistration(registration)}
+                        title="Supprimer"
+                      >
+                        <Trash2 className="w-4 h-4" />
                       </Button>
                     </div>
                   </div>
@@ -265,7 +360,7 @@ const Admin = () => {
 
       {/* Detail Modal */}
       <Dialog open={!!selectedRegistration} onOpenChange={() => setSelectedRegistration(null)}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
           {selectedRegistration && (
             <>
               <DialogHeader>
@@ -281,7 +376,24 @@ const Admin = () => {
                 </div>
                 <div className="space-y-3">
                   <DetailRow label="Nom complet" value={selectedRegistration.full_name} />
-                  <DetailRow label="Numéro CNI" value={selectedRegistration.id_card_number} />
+                  <div className="flex justify-between items-start py-2 border-b border-border/50">
+                    <span className="text-muted-foreground text-sm">Document CNI</span>
+                    <div className="flex items-center gap-2">
+                      {isImageUrl(selectedRegistration.id_card_number) ? (
+                        <Image className="w-4 h-4 text-muted-foreground" />
+                      ) : (
+                        <FileText className="w-4 h-4 text-muted-foreground" />
+                      )}
+                      <a 
+                        href={selectedRegistration.id_card_number} 
+                        target="_blank" 
+                        rel="noopener noreferrer"
+                        className="text-primary hover:underline text-sm"
+                      >
+                        Voir le document
+                      </a>
+                    </div>
+                  </div>
                   <DetailRow label="Téléphone" value={selectedRegistration.phone_number} />
                   <DetailRow label="Ville" value={selectedRegistration.city} />
                   <DetailRow label="Quartier" value={selectedRegistration.neighborhood} />
@@ -311,6 +423,121 @@ const Admin = () => {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Edit Modal */}
+      <Dialog open={!!editingRegistration} onOpenChange={() => setEditingRegistration(null)}>
+        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+          {editingRegistration && (
+            <>
+              <DialogHeader>
+                <DialogTitle>Modifier l'inscription</DialogTitle>
+                <DialogDescription>
+                  Modifiez les informations de l'inscription ci-dessous.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="edit_full_name">Nom complet</Label>
+                  <Input
+                    id="edit_full_name"
+                    value={editingRegistration.full_name}
+                    onChange={(e) => setEditingRegistration({...editingRegistration, full_name: e.target.value})}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit_phone">Téléphone</Label>
+                  <Input
+                    id="edit_phone"
+                    value={editingRegistration.phone_number}
+                    onChange={(e) => setEditingRegistration({...editingRegistration, phone_number: e.target.value})}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit_city">Ville</Label>
+                  <Input
+                    id="edit_city"
+                    value={editingRegistration.city}
+                    onChange={(e) => setEditingRegistration({...editingRegistration, city: e.target.value})}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="edit_neighborhood">Quartier</Label>
+                  <Input
+                    id="edit_neighborhood"
+                    value={editingRegistration.neighborhood}
+                    onChange={(e) => setEditingRegistration({...editingRegistration, neighborhood: e.target.value})}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Type de service</Label>
+                  <Select 
+                    value={editingRegistration.job_type}
+                    onValueChange={(value: "babysitter" | "house_help") => 
+                      setEditingRegistration({...editingRegistration, job_type: value})
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="babysitter">Babysitter</SelectItem>
+                      <SelectItem value="house_help">Aide Ménagère</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>Mode de travail</Label>
+                  <Select 
+                    value={editingRegistration.work_mode}
+                    onValueChange={(value: "staying" | "coming") => 
+                      setEditingRegistration({...editingRegistration, work_mode: value})
+                    }
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="staying">À demeure (Staying)</SelectItem>
+                      <SelectItem value="coming">Venant (Coming)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <DialogFooter className="mt-4">
+                <Button variant="outline" onClick={() => setEditingRegistration(null)}>
+                  Annuler
+                </Button>
+                <Button onClick={handleUpdate} disabled={isUpdating}>
+                  {isUpdating ? "Enregistrement..." : "Enregistrer"}
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Confirmation */}
+      <AlertDialog open={!!deletingRegistration} onOpenChange={() => setDeletingRegistration(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Confirmer la suppression</AlertDialogTitle>
+            <AlertDialogDescription>
+              Êtes-vous sûr de vouloir supprimer l'inscription de {deletingRegistration?.full_name}? 
+              Cette action est irréversible.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Annuler</AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={handleDelete}
+              disabled={isDeleting}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {isDeleting ? "Suppression..." : "Supprimer"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
@@ -318,7 +545,7 @@ const Admin = () => {
 const DetailRow = ({ label, value }: { label: string; value: string }) => (
   <div className="flex justify-between items-center py-2 border-b border-border/50 last:border-0">
     <span className="text-muted-foreground text-sm">{label}</span>
-    <span className="font-medium text-foreground">{value}</span>
+    <span className="font-medium text-foreground text-right max-w-[200px] truncate">{value}</span>
   </div>
 );
 
