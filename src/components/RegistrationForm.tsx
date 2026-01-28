@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "@/hooks/use-toast";
 import { ArrowLeft, Upload, CheckCircle, Briefcase } from "lucide-react";
+import { yaoundeNeighborhoods, type YaoundeDistrict } from "@/data/yaounde-neighborhoods";
 
 const formSchema = z.object({
   full_name: z.string().min(2, "Le nom complet est requis").max(100),
@@ -33,6 +34,7 @@ export const RegistrationForm = ({ onBack }: RegistrationFormProps) => {
   const [idCardFileName, setIdCardFileName] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [selectedDistrict, setSelectedDistrict] = useState<YaoundeDistrict | null>(null);
 
   const { register, handleSubmit, setValue, watch, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(formSchema),
@@ -56,6 +58,12 @@ export const RegistrationForm = ({ onBack }: RegistrationFormProps) => {
       setIdCardFile(file);
       setIdCardFileName(file.name);
     }
+  };
+
+  const handleDistrictChange = (district: YaoundeDistrict) => {
+    setSelectedDistrict(district);
+    setValue("city", district);
+    setValue("neighborhood", "");
   };
 
   const onSubmit = async (data: FormData) => {
@@ -96,17 +104,17 @@ export const RegistrationForm = ({ onBack }: RegistrationFormProps) => {
 
       // Upload ID card document
       const idCardExt = idCardFile.name.split('.').pop();
-      const idCardFileName = `id-cards/${Date.now()}-${Math.random().toString(36).substring(7)}.${idCardExt}`;
+      const idCardFileNameStorage = `id-cards/${Date.now()}-${Math.random().toString(36).substring(7)}.${idCardExt}`;
       
       const { error: idCardUploadError } = await supabase.storage
         .from('profiles')
-        .upload(idCardFileName, idCardFile);
+        .upload(idCardFileNameStorage, idCardFile);
 
       if (idCardUploadError) throw idCardUploadError;
 
       const { data: idCardUrlData } = supabase.storage
         .from('profiles')
-        .getPublicUrl(idCardFileName);
+        .getPublicUrl(idCardFileNameStorage);
 
       // Insert registration
       const { error: insertError } = await supabase
@@ -160,6 +168,8 @@ export const RegistrationForm = ({ onBack }: RegistrationFormProps) => {
       </div>
     );
   }
+
+  const districts = Object.keys(yaoundeNeighborhoods) as YaoundeDistrict[];
 
   return (
     <div className="min-h-screen bg-background py-8 px-4">
@@ -261,23 +271,40 @@ export const RegistrationForm = ({ onBack }: RegistrationFormProps) => {
               {/* City & Neighborhood */}
               <div className="grid md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="city">Ville *</Label>
-                  <Input
-                    id="city"
-                    placeholder="Douala, Yaoundé..."
-                    {...register("city")}
-                  />
+                  <Label>Arrondissement *</Label>
+                  <Select onValueChange={handleDistrictChange}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Sélectionnez un arrondissement" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {districts.map((district) => (
+                        <SelectItem key={district} value={district}>
+                          {district}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   {errors.city && (
                     <p className="text-sm text-destructive">{errors.city.message}</p>
                   )}
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="neighborhood">Quartier *</Label>
-                  <Input
-                    id="neighborhood"
-                    placeholder="Votre quartier"
-                    {...register("neighborhood")}
-                  />
+                  <Label>Quartier *</Label>
+                  <Select 
+                    onValueChange={(value) => setValue("neighborhood", value)}
+                    disabled={!selectedDistrict}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder={selectedDistrict ? "Sélectionnez un quartier" : "Choisissez d'abord l'arrondissement"} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {selectedDistrict && yaoundeNeighborhoods[selectedDistrict].map((neighborhood) => (
+                        <SelectItem key={neighborhood} value={neighborhood}>
+                          {neighborhood}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   {errors.neighborhood && (
                     <p className="text-sm text-destructive">{errors.neighborhood.message}</p>
                   )}
