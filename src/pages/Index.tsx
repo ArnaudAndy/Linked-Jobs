@@ -75,7 +75,7 @@ const Index = () => {
               <div className="space-y-3">
                 <div className="flex items-center gap-3 text-muted-foreground text-sm">
                   <Phone className="w-4 h-4 text-primary" />
-                  <span>+237 6XX XXX XXX</span>
+                  <span>+237 694 331 558</span>
                 </div>
                 <div className="flex items-center gap-3 text-muted-foreground text-sm">
                   <Mail className="w-4 h-4 text-primary" />

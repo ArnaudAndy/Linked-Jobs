@@ -154,16 +154,40 @@ const Admin = () => {
     }
   };
 
-  const downloadPDF = (registration: Registration) => {
+  const downloadPDF = async (registration: Registration) => {
     const doc = new jsPDF();
     
-    doc.setFontSize(20);
+    doc.setFontSize(22);
     doc.setTextColor(23, 128, 115);
-    doc.text("Linked Jobs", 20, 20);
+    doc.text("LinkedJobs", 20, 20);
+    
+    doc.setFontSize(10);
+    doc.setTextColor(100, 100, 100);
+    doc.text("Contact: 694 331 558", 20, 28);
+    
+    doc.setDrawColor(23, 128, 115);
+    doc.setLineWidth(0.5);
+    doc.line(20, 32, 190, 32);
     
     doc.setFontSize(16);
     doc.setTextColor(0, 0, 0);
-    doc.text("Fiche d'inscription", 20, 35);
+    doc.text("Fiche d'inscription", 20, 42);
+
+    // Add profile photo
+    const img = new window.Image();
+    img.crossOrigin = "anonymous";
+    img.src = registration.picture_url;
+    
+    try {
+      await new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = () => reject();
+        setTimeout(() => resolve(), 3000);
+      });
+      doc.addImage(img, 'JPEG', 150, 45, 35, 35);
+    } catch {
+      // Photo couldn't load, continue without it
+    }
     
     doc.setFontSize(12);
     doc.text(`Nom complet: ${registration.full_name}`, 20, 55);
@@ -174,7 +198,7 @@ const Admin = () => {
     doc.text(`Mode de travail: ${registration.work_mode === 'staying' ? 'À demeure' : 'Venant'}`, 20, 105);
     doc.text(`Date d'inscription: ${new Date(registration.created_at).toLocaleDateString('fr-FR')}`, 20, 115);
     
-    doc.save(`${registration.full_name.replace(/\s+/g, '_')}_linked_jobs.pdf`);
+    doc.save(`${registration.full_name.replace(/\s+/g, '_')}_linkedjobs.pdf`);
   };
 
   const isImageUrl = (url: string) => {
