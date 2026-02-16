@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { RegistrationForm } from "@/components/RegistrationForm";
-import { Briefcase, Users, Shield, ArrowRight, Phone, Mail, MapPin } from "lucide-react";
+import { ArrowRight, Phone, Mail, MapPin, Shield } from "lucide-react";
+import logo from "@/assets/logo.jpeg";
 
 const Index = () => {
   const [showForm, setShowForm] = useState(false);
@@ -16,9 +17,7 @@ const Index = () => {
       <header className="border-b border-border/50 backdrop-blur-sm bg-background/80 sticky top-0 z-50">
         <div className="container mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-10 h-10 rounded-xl bg-gradient-hero flex items-center justify-center">
-              <Briefcase className="w-5 h-5 text-primary-foreground" />
-            </div>
+            <img src={logo} alt="Linked Jobs" className="w-10 h-10 rounded-xl object-cover" />
             <span className="text-xl font-bold text-foreground">Linked Jobs</span>
           </div>
           <Button variant="ghost" onClick={() => window.location.href = '/admin'}>
@@ -54,26 +53,6 @@ const Index = () => {
         </div>
       </section>
 
-      {/* Features */}
-      <section className="container mx-auto px-4 py-20">
-        <div className="grid md:grid-cols-3 gap-8">
-          <FeatureCard
-            icon={<Users className="w-8 h-8" />}
-            title="Babysitter"
-            description="Prenez soin des enfants en étant à demeure ou en venant selon vos disponibilités."
-          />
-          <FeatureCard
-            icon={<Briefcase className="w-8 h-8" />}
-            title="Aide Ménagère"
-            description="Offrez vos services d'entretien domestique aux familles de votre quartier."
-          />
-          <FeatureCard
-            icon={<Shield className="w-8 h-8" />}
-            title="Sécurisé"
-            description="Vos informations sont protégées et visibles uniquement par les employeurs vérifiés."
-          />
-        </div>
-      </section>
 
       {/* Footer */}
       <footer className="border-t border-border/50 py-12 bg-card/50">
@@ -82,9 +61,7 @@ const Index = () => {
             {/* Brand */}
             <div className="space-y-4">
               <div className="flex items-center gap-2">
-                <div className="w-10 h-10 rounded-xl bg-gradient-hero flex items-center justify-center">
-                  <Briefcase className="w-5 h-5 text-primary-foreground" />
-                </div>
+                <img src={logo} alt="Linked Jobs" className="w-10 h-10 rounded-xl object-cover" />
                 <span className="text-xl font-bold text-foreground">Linked Jobs</span>
               </div>
               <p className="text-muted-foreground text-sm">
@@ -130,15 +107,5 @@ const Index = () => {
     </div>
   );
 };
-
-const FeatureCard = ({ icon, title, description }: { icon: React.ReactNode; title: string; description: string }) => (
-  <div className="group p-8 rounded-2xl bg-card border border-border/50 hover:border-primary/30 hover:shadow-xl transition-all duration-300 animate-scale-in">
-    <div className="w-16 h-16 rounded-xl bg-primary/10 flex items-center justify-center text-primary mb-6 group-hover:scale-110 transition-transform">
-      {icon}
-    </div>
-    <h3 className="text-xl font-bold text-foreground mb-3">{title}</h3>
-    <p className="text-muted-foreground">{description}</p>
-  </div>
-);
 
 export default Index;

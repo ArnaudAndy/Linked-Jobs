@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/hooks/use-toast";
 import { Search, Eye, Download, LogOut, Briefcase, ArrowLeft, Users, Trash2, Pencil, FileText, Image } from "lucide-react";
+import logo from "@/assets/logo.jpeg";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Label } from "@/components/ui/label";
@@ -208,9 +209,7 @@ const Admin = () => {
               <ArrowLeft className="w-5 h-5" />
             </Button>
             <div className="flex items-center gap-2">
-              <div className="w-10 h-10 rounded-xl bg-gradient-hero flex items-center justify-center">
-                <Briefcase className="w-5 h-5 text-primary-foreground" />
-              </div>
+              <img src={logo} alt="Linked Jobs" className="w-10 h-10 rounded-xl object-cover" />
               <span className="text-xl font-bold text-foreground">Administration</span>
             </div>
           </div>
@@ -552,7 +551,6 @@ const DetailRow = ({ label, value }: { label: string; value: string }) => (
 const LoginForm = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [isLogin, setIsLogin] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -560,24 +558,8 @@ const LoginForm = () => {
     setIsLoading(true);
 
     try {
-      if (isLogin) {
-        const { error } = await supabase.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-      } else {
-        const { error } = await supabase.auth.signUp({ 
-          email, 
-          password,
-          options: {
-            emailRedirectTo: `${window.location.origin}/admin`
-          }
-        });
-        if (error) throw error;
-        toast({
-          title: "Compte créé!",
-          description: "Vous pouvez maintenant vous connecter.",
-        });
-        setIsLogin(true);
-      }
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) throw error;
     } catch (error: any) {
       toast({
         title: "Erreur",
@@ -593,9 +575,7 @@ const LoginForm = () => {
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <Card className="w-full max-w-md animate-scale-in">
         <CardHeader className="text-center">
-          <div className="w-16 h-16 mx-auto rounded-xl bg-gradient-hero flex items-center justify-center mb-4">
-            <Briefcase className="w-8 h-8 text-primary-foreground" />
-          </div>
+          <img src={logo} alt="Linked Jobs" className="w-16 h-16 mx-auto rounded-xl object-cover mb-4" />
           <CardTitle>Espace Administrateur</CardTitle>
         </CardHeader>
         <CardContent>
@@ -619,18 +599,9 @@ const LoginForm = () => {
               />
             </div>
             <Button type="submit" variant="hero" className="w-full" disabled={isLoading}>
-              {isLoading ? "Chargement..." : isLogin ? "Se connecter" : "Créer un compte"}
+              {isLoading ? "Chargement..." : "Se connecter"}
             </Button>
           </form>
-          <div className="mt-4 text-center">
-            <button
-              type="button"
-              className="text-sm text-primary hover:underline"
-              onClick={() => setIsLogin(!isLogin)}
-            >
-              {isLogin ? "Créer un compte admin" : "Déjà un compte? Se connecter"}
-            </button>
-          </div>
         </CardContent>
       </Card>
     </div>
